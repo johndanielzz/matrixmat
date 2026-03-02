@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>My Orders - MatrixMarket</title>
+  <link rel="icon" type="image/x-icon" href="matrixx.png" />
+  <link rel="stylesheet" href="upgrade.css" />
+  <style>
+    :root { --bg:#f1f5f9; --card:#fff; --line:#dbe3ec; --text:#0f172a; --muted:#64748b; --ok:#166534; --warn:#92400e; --bad:#991b1b; }
+    * { box-sizing:border-box; font-family:"Segoe UI","Nunito Sans",sans-serif; }
+    body { margin:0; color:var(--text); background:radial-gradient(900px 240px at -10% -8%,rgba(59,130,246,.12),transparent),radial-gradient(860px 230px at 110% -8%,rgba(14,165,233,.11),transparent),var(--bg); }
+    header { position:sticky; top:0; z-index:1200; background:#fff; border-bottom:1px solid #e5e7eb; box-shadow:0 2px 10px rgba(15,23,42,.06); padding:.75rem 1rem; display:flex; gap:.55rem; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    nav { display:flex; gap:.4rem; flex-wrap:wrap; max-width:100%; overflow-x:auto; padding-bottom:2px; }
+    nav a { text-decoration:none; color:#1f2937; border:1px solid #d1d5db; border-radius:999px; padding:.3rem .65rem; font-weight:700; background:#fff; white-space:nowrap; }
+    nav a.active { color:#1d4ed8; border-color:#93c5fd; background:#eff6ff; }
+    .brand { font-weight:900; letter-spacing:.02em; }
+    .chip { border:1px solid #dbe4f0; border-radius:999px; padding:.25rem .56rem; background:#f8fafc; font-size:.8rem; color:#334155; font-weight:700; }
+    .page { width:min(1240px,calc(100% - 1rem)); margin:.75rem auto 1.2rem; display:grid; gap:.7rem; }
+    .card { border:1px solid var(--line); border-radius:14px; background:var(--card); padding:.7rem; box-shadow:0 10px 24px rgba(15,23,42,.07); }
+    .hero { display:grid; grid-template-columns:1.2fr .8fr; gap:.7rem; }
+    .hero h1 { margin:0; font-size:clamp(1.16rem,3vw,1.65rem); }
+    .hero p { margin:.45rem 0 0; color:#475569; max-width:70ch; }
+    .panel { border:1px solid #dbe4f0; border-radius:12px; background:#f8fafc; padding:.6rem; display:grid; gap:.35rem; }
+    .panel .row { display:flex; justify-content:space-between; gap:.5rem; font-size:.83rem; color:#334155; flex-wrap:wrap; }
+    .actions { margin-top:.62rem; display:flex; gap:.45rem; flex-wrap:wrap; }
+    .stats { display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
+    .stat { border:1px solid var(--line); border-radius:12px; padding:.52rem; display:grid; gap:.2rem; }
+    .stat .label { color:var(--muted); font-size:.73rem; text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+    .stat .value { font-weight:900; font-size:1rem; }
+    .toolbar { display:grid; gap:.46rem; grid-template-columns:1.3fr repeat(4,minmax(120px,1fr)) auto auto; }
+    input,select,button,a.btn { border:1px solid #d1d5db; border-radius:10px; min-height:38px; padding:.44rem .56rem; background:#fff; color:#111827; font:inherit; }
+    button,a.btn { cursor:pointer; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+    .btn.primary { border-color:#1d4ed8; background:#2563eb; color:#fff; }
+    .btn.primary:hover { background:#1d4ed8; }
+    .layout { display:grid; gap:.7rem; grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr); align-items:start; }
+    .detail { position:sticky; top:78px; max-height:calc(100vh - 120px); overflow:auto; }
+    table { width:100%; border-collapse:collapse; }
+    th,td { border-bottom:1px solid #e5e7eb; padding:.46rem .5rem; text-align:left; vertical-align:top; font-size:.84rem; }
+    th { background:#f8fafc; color:#334155; font-size:.75rem; letter-spacing:.04em; text-transform:uppercase; }
+    #ordersTable tr.selected { background:#e0f2fe; }
+    .badge { display:inline-flex; border:1px solid transparent; border-radius:999px; padding:.16rem .5rem; font-size:.73rem; font-weight:800; text-transform:capitalize; }
+    .badge.pending { color:var(--warn); border-color:#fbbf24; background:#fffbeb; }
+    .badge.good { color:var(--ok); border-color:#86efac; background:#ecfdf3; }
+    .badge.bad { color:var(--bad); border-color:#fca5a5; background:#fef2f2; }
+    .badge.info { color:#1e3a8a; border-color:#93c5fd; background:#eff6ff; }
+    .inline-actions { display:flex; gap:.26rem; flex-wrap:wrap; }
+    .inline-actions button { min-height:30px; font-size:.73rem; border-radius:8px; padding:.24rem .46rem; }
+    .pager { margin-top:.55rem; display:flex; gap:.42rem; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+    .page-info { color:var(--muted); font-size:.8rem; min-width:180px; text-align:right; }
+    .empty { text-align:center; border:1px dashed #d1d5db; border-radius:12px; padding:.9rem; color:var(--muted); background:#fafbfc; }
+    .detail-grid { display:grid; gap:.35rem; grid-template-columns:1fr 1fr; }
+    .cell { border:1px solid var(--line); border-radius:10px; padding:.45rem; background:#fff; }
+    .cell .label { display:block; color:var(--muted); font-size:.72rem; text-transform:uppercase; margin-bottom:.18rem; letter-spacing:.04em; font-weight:700; }
+    .note { display:none; border:1px solid #dbe2ea; border-radius:10px; padding:.52rem .6rem; font-size:.84rem; }
+    .note.show { display:block; }
+    .note.ok { color:#166534; border-color:#86efac; background:#ecfdf3; }
+    .note.warn { color:#92400e; border-color:#fbbf24; background:#fffbeb; }
+    .note.err { color:#991b1b; border-color:#fca5a5; background:#fef2f2; }
+    @media (max-width:1160px) { .hero { grid-template-columns:1fr; } .layout { grid-template-columns:1fr; } .detail { position:static; max-height:none; } .toolbar { grid-template-columns:1fr 1fr 1fr; } }
+    @media (max-width:860px) { .toolbar { grid-template-columns:1fr; } .stats,.detail-grid { grid-template-columns:1fr; } .inline-actions { flex-direction:column; } .inline-actions button { width:100%; } }
+  </style>
+  <script defer src="firebase-online-storage.js?v=20260224c"></script>
+  <script defer src="api-client.js?v=20260228a"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">MatrixMarket Orders</div>
+    <nav aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="shop.html">Shop</a>
+      <a href="cart.html">Cart</a>
+      <a href="checkout.html">Checkout</a>
+      <a href="chat.html">Chat</a>
+      <a class="active" href="buyers-orders.html">My Orders</a>
+      <a href="agent-page.html">Support</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+    <span class="chip" id="buyerChip">Buyer: Guest</span>
+  </header>
+
+  <main class="page">
+    <section class="card hero">
+      <div>
+        <h1>Track and manage your orders</h1>
+        <p>Review order history, filter quickly, inspect full details, reorder items, and export order records.</p>
+        <div class="actions">
+          <button class="btn primary" id="syncBtn" type="button">Refresh</button>
+          <button id="exportBtn" type="button">Export CSV</button>
+          <a class="btn" href="shop.html">Shop More</a>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="row"><span>Network</span><strong id="onlineState">Checking...</strong></div>
+        <div class="row"><span>Last Sync</span><strong id="lastSync">--</strong></div>
+        <div class="row"><span>Highlighted</span><strong id="highlightChip">None</strong></div>
+      </aside>
+    </section>
+    <section class="card">
+      <div class="stats">
+        <article class="stat"><span class="label">Orders</span><span class="value" id="sOrders">0</span></article>
+        <article class="stat"><span class="label">Open</span><span class="value" id="sOpen">0</span></article>
+        <article class="stat"><span class="label">Delivered</span><span class="value" id="sDelivered">0</span></article>
+        <article class="stat"><span class="label">Cancelled</span><span class="value" id="sCancelled">0</span></article>
+        <article class="stat"><span class="label">Tracked</span><span class="value" id="sTracked">0</span></article>
+        <article class="stat"><span class="label">Spent</span><span class="value" id="sSpent">0.00 GMD</span></article>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="Search order ID, item, seller, email, phone, tracking" />
+        <select id="statusFilter"><option value="">All Statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="in-transit">In Transit</option><option value="delivered">Delivered</option><option value="completed">Completed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select>
+        <select id="paymentFilter"><option value="">Any Payment</option><option value="wallet">Wallet</option><option value="cod">Cash on Delivery</option></select>
+        <select id="sortFilter"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="totalDesc">Total High-Low</option><option value="totalAsc">Total Low-High</option><option value="status">Status A-Z</option></select>
+        <select id="trackingFilter"><option value="">Any Tracking</option><option value="yes">With Tracking</option><option value="no">Without Tracking</option></select>
+        <select id="sizeFilter"><option value="5">5 / page</option><option value="10" selected>10 / page</option><option value="20">20 / page</option><option value="40">40 / page</option></select>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+    </section>
+
+    <div class="note" id="noteBox"></div>
+
+    <section class="layout">
+      <section class="card">
+        <h2 style="margin:0 0 .55rem;">Orders</h2>
+        <div style="overflow:auto;"><table id="ordersTable"></table></div>
+        <div class="pager">
+          <button id="prevPageBtn" type="button">Previous</button>
+          <button id="nextPageBtn" type="button">Next</button>
+          <span class="page-info" id="pageInfo">Page 1 of 1 (0 orders)</span>
+        </div>
+      </section>
+      <aside class="card detail">
+        <h3 style="margin:0;">Order Detail</h3>
+        <div id="detailBox" class="empty">Select an order.</div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      const KEYS = { USER: "currentUser", LOGGED: "loggedInUser", BUYER: "buyerInfo", ORDERS: "buyerOrders", SNAP: "orderLineSnapshots", CART: "cart", CART_ITEMS: "cartItems", CHECKOUT_CART: "checkoutCart", CHECKOUT_META: "checkoutMeta", SUPPORT: "supportTickets" };
+      const PREFIX = "__mm_buyer__";
+      const SCOPED = new Set([KEYS.BUYER, KEYS.ORDERS, KEYS.SNAP, KEYS.CART, KEYS.CART_ITEMS, KEYS.CHECKOUT_CART, KEYS.CHECKOUT_META]);
+      const PREFIXED = ["buyerOrdersByEmail:", "buyerOrdersByPhone:", "orderItemsById:"];
+      const state = { identity: { name: "", email: "", phone: "", orderId: "" }, all: [], filtered: [], selected: "", page: 1, size: 10 };
+      let cachedScope = null;
+
+      function byId(id) { return document.getElementById(id); }
+      function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+      function str(v) { return String(v == null ? "" : v); }
+      function low(v) { return str(v).trim().toLowerCase(); }
+      function email(v) { return low(v); }
+      function phone(v) { return str(v).replace(/\D+/g, ""); }
+      function money(v) { return num(v).toFixed(2) + " GMD"; }
+      function nowIso() { return new Date().toISOString(); }
+      function stamp(v) { const d = new Date(v || ""); return Number.isNaN(d.getTime()) ? 0 : d.getTime(); }
+      function sameId(a, b) { const x = low(a); const y = low(b); return Boolean(x) && Boolean(y) && x === y; }
+      function esc(v) { return str(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;"); }
+      function dateText(v) { const d = new Date(v || ""); return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString(); }
+      function parse(raw, fallback) { if (raw == null || raw === "") return fallback; let x = raw; for (let i = 0; i < 3; i += 1) { if (typeof x !== "string") break; try { x = JSON.parse(x.trim()); } catch (_) { return i === 0 ? fallback : x; } } return x == null ? fallback : x; }
+      function debounce(fn, ms) { let t = 0; return function () { const a = arguments; clearTimeout(t); t = setTimeout(function () { fn.apply(null, a); }, ms); }; }
+      function toArray(rows) { if (Array.isArray(rows)) return rows.slice(); if (typeof rows === "string") return toArray(parse(rows, [])); if (rows && typeof rows === "object") return Object.keys(rows).map(function (k) { const r = rows[k]; return r && typeof r === "object" ? Object.assign({ id: r.id || k }, r) : { id: k, value: r }; }); return []; }
+      function store() { if (window.MMStorage && typeof window.MMStorage.getItem === "function") return window.MMStorage; try { if (window.localStorage && typeof window.localStorage.getItem === "function") return window.localStorage; } catch (_) {} return { getItem: function () { return null; }, setItem: function () {} }; }
+      function normalizeToken(v) { const t = low(v); return t ? t.replace(/[^a-z0-9._:@-]+/g, "_") : ""; }
+      function scopeToken() {
+        if (cachedScope) return cachedScope;
+        const s = store();
+        const u = parse(s.getItem(KEYS.USER), null) || parse(s.getItem(KEYS.LOGGED), null) || {};
+        const e = normalizeToken(u.email);
+        if (e) { cachedScope = e; return cachedScope; }
+        const id = normalizeToken(u.id || u.uid || u.userId);
+        if (id) { cachedScope = "id_" + id; return cachedScope; }
+        const p = normalizeToken(u.phone);
+        if (p) { cachedScope = "phone_" + p; return cachedScope; }
+        const n = normalizeToken(u.username || u.name || u.fullName);
+        if (n) { cachedScope = "name_" + n; return cachedScope; }
+        cachedScope = "guest";
+        return cachedScope;
+      }
+      function shouldScope(key) { const t = str(key || ""); if (SCOPED.has(t)) return true; return PREFIXED.some(function (p) { return t.indexOf(p) === 0; }); }
+      function scopedKey(key) { return PREFIX + scopeToken() + "__" + str(key || ""); }
+      function guestKey(key) { return PREFIX + "guest__" + str(key || ""); }
+      function read(key, fallback) { const s = store(); const t = str(key || ""); try { if (shouldScope(t)) { const scoped = parse(s.getItem(scopedKey(t)), null); if (scoped != null) return scoped; const guest = parse(s.getItem(guestKey(t)), null); if (guest != null) return guest; } return parse(s.getItem(t), fallback); } catch (_) { return fallback; } }
+      function write(key, value) { const s = store(); const t = str(key || ""); try { s.setItem(shouldScope(t) ? scopedKey(t) : t, JSON.stringify(value)); return true; } catch (_) { return false; } }
+      function rowsForKey(logicalKey) { const s = store(); const keys = [scopedKey(logicalKey), guestKey(logicalKey), logicalKey]; const seen = new Set(); const out = []; keys.forEach(function (k) { if (seen.has(k)) return; seen.add(k); toArray(parse(s.getItem(k), null)).forEach(function (r, i) { out.push({ raw: r, source: k, idx: i }); }); }); return out; }
+      function sourceScope(source) { const x = str(source || ""); if (x.indexOf(PREFIX) !== 0) return ""; const st = PREFIX.length; const en = x.indexOf("__", st); return en > st ? x.slice(st, en) : ""; }
+      function fromScope(order) { const s = sourceScope(order && order.source); return Boolean(s) && s === scopeToken(); }
+      function normItem(raw) {
+        const r = (typeof raw === "string" ? parse(raw, {}) : raw) || {};
+        const q = Math.max(1, Math.floor(num(r.quantity || r.qty || 1)));
+        const p = num(r.price || r.unitPrice || 0);
+        const line = num(r.total || r.amount || r.lineTotal || 0);
+        return { id: str(r.id || r.productId || ""), productId: str(r.productId || r.id || ""), name: str(r.name || r.productName || r.title || r.item || "Product"), image: str(r.image || "matrixx.png"), seller: str(r.seller || r.sellerName || r.store || ""), sellerEmail: email(r.sellerEmail || ""), category: str(r.category || "general"), quantity: q, price: p > 0 ? p : (line > 0 ? line / q : 0) };
+      }
+      function normOrder(raw, idx, source) {
+        const r = (typeof raw === "string" ? parse(raw, {}) : raw) || {};
+        const cart = toArray(r.cart != null ? r.cart : (r.items != null ? r.items : (r.lines != null ? r.lines : []))).map(normItem).filter(function (it) { return str(it.name).trim() !== ""; });
+        const subtotal = num(r.subtotal || cart.reduce(function (s, it) { return s + it.price * it.quantity; }, 0));
+        const shipping = num(r.shipping || r.deliveryFee || 0);
+        const total = num(r.total || subtotal + shipping - num(r.discount || 0));
+        const status = str(r.status || "pending");
+        return { source: source || "local", id: str(r.id || r.orderId || r.orderNumber || ("ORD-" + idx)), fullName: str(r.fullName || r.name || r.buyerName || ""), email: email(r.email || r.buyerEmail || ""), phone: phone(r.phone || r.buyerPhone || ""), address: str(r.address || ""), paymentMethod: low(r.paymentMethod || "wallet"), trackingNumber: str(r.trackingNumber || r.tracking || ""), etaText: str(r.etaText || ""), note: str(r.note || r.orderNote || ""), subtotal: subtotal, shipping: shipping, discount: num(r.discount || 0), total: total, status: status, statusKey: low(status).replace(/\s+/g, "-"), placedAt: r.placedAt || r.createdAt || r.date || nowIso(), updatedAt: r.updatedAt || "", cart: cart };
+      }
+      function findSnapshot(orderId) {
+        const id = str(orderId || "");
+        if (!id) return null;
+        const direct = read("orderItemsById:" + id, null);
+        if (direct && typeof direct === "object") return normOrder(direct, 0, "snapshot");
+        const map = read(KEYS.SNAP, {});
+        if (map && typeof map === "object") {
+          const key = Object.keys(map).find(function (k) { return sameId(k, id); });
+          if (key) return normOrder(map[key], 0, "snapshot");
+        }
+        return null;
+      }
+      function resolveIdentity() {
+        const q = new URLSearchParams(window.location.search);
+        const u = read(KEYS.USER, null) || read(KEYS.LOGGED, null) || {};
+        const b = read(KEYS.BUYER, null) || {};
+        return { name: str(u.fullName || u.name || b.name || q.get("name") || ""), email: email(u.email || b.email || q.get("email") || ""), phone: phone(u.phone || b.phone || q.get("phone") || ""), orderId: str(q.get("orderId") || "") };
+      }
+      function belongs(o) {
+        const i = state.identity;
+        if (i.orderId && sameId(o.id, i.orderId)) return true;
+        if (!i.email && !i.phone && !i.name) return fromScope(o);
+        if (i.email && o.email === i.email) return true;
+        if (i.phone && o.phone === i.phone) return true;
+        if (i.name && low(o.fullName) === low(i.name)) return true;
+        if (fromScope(o)) return true;
+        return false;
+      }
+      function merge(rows) {
+        const map = new Map();
+        rows.forEach(function (o) {
+          if (!o || !o.id) return;
+          const key = low(o.id);
+          const prev = map.get(key);
+          if (!prev) { map.set(key, o); return; }
+          const prevTs = Math.max(stamp(prev.updatedAt), stamp(prev.placedAt));
+          const nextTs = Math.max(stamp(o.updatedAt), stamp(o.placedAt));
+          const win = nextTs >= prevTs ? Object.assign({}, prev, o) : Object.assign({}, o, prev);
+          const lose = nextTs >= prevTs ? prev : o;
+          if ((!win.cart || !win.cart.length) && lose.cart && lose.cart.length) win.cart = lose.cart.slice();
+          map.set(key, win);
+        });
+        return Array.from(map.values()).sort(function (a, b) { return stamp(b.placedAt) - stamp(a.placedAt); });
+      }
+      function tone(k) { const s = low(k); if (["delivered", "completed", "approved"].includes(s)) return "good"; if (["cancelled", "canceled", "declined"].includes(s)) return "bad"; if (["pending", "processing", "in-transit", "shipped", "out-for-delivery"].includes(s)) return "pending"; return "info"; }
+      function canCancel(o) { const s = low(o && o.statusKey); return s === "pending" || s === "processing"; }
+      function showNote(text, kind) { const box = byId("noteBox"); const t = ["ok", "warn", "err"].includes(kind) ? kind : "ok"; box.className = "note show " + t; box.textContent = str(text || ""); clearTimeout(showNote.t); showNote.t = setTimeout(function () { box.className = "note"; box.textContent = ""; }, 3400); }
+      function selected() { return state.all.find(function (o) { return sameId(o.id, state.selected); }) || null; }
+      function renderStats() {
+        const rows = state.all;
+        byId("sOrders").textContent = String(rows.length);
+        byId("sOpen").textContent = String(rows.filter(function (o) { return ["pending", "processing", "approved", "in-transit", "shipped", "out-for-delivery"].includes(low(o.statusKey)); }).length);
+        byId("sDelivered").textContent = String(rows.filter(function (o) { return ["delivered", "completed"].includes(low(o.statusKey)); }).length);
+        byId("sCancelled").textContent = String(rows.filter(function (o) { return ["cancelled", "canceled", "declined"].includes(low(o.statusKey)); }).length);
+        byId("sTracked").textContent = String(rows.filter(function (o) { return Boolean(str(o.trackingNumber).trim()); }).length);
+        byId("sSpent").textContent = money(rows.reduce(function (sum, o) { return ["cancelled", "canceled", "declined"].includes(low(o.statusKey)) ? sum : sum + num(o.total); }, 0));
+      }
+      function applyFilters() {
+        const q = low(byId("searchInput").value);
+        const st = low(byId("statusFilter").value);
+        const pay = low(byId("paymentFilter").value);
+        const tr = low(byId("trackingFilter").value);
+        const sort = str(byId("sortFilter").value || "newest");
+        state.filtered = state.all.filter(function (o) {
+          if (st) { const s = low(o.statusKey); if (s !== st && s.indexOf(st) < 0) return false; }
+          if (pay && low(o.paymentMethod) !== pay) return false;
+          if (tr === "yes" && !str(o.trackingNumber)) return false;
+          if (tr === "no" && str(o.trackingNumber)) return false;
+          if (q) {
+            const items = (o.cart || []).map(function (it) { return [it.name, it.seller, it.sellerEmail].join(" "); }).join(" ");
+            const hay = [o.id, o.fullName, o.email, o.phone, o.address, o.status, o.paymentMethod, o.trackingNumber, o.etaText, items].join(" ").toLowerCase();
+            if (hay.indexOf(q) < 0) return false;
+          }
+          return true;
+        });
+        state.filtered.sort(function (a, b) {
+          if (sort === "oldest") return stamp(a.placedAt) - stamp(b.placedAt);
+          if (sort === "totalDesc") return num(b.total) - num(a.total);
+          if (sort === "totalAsc") return num(a.total) - num(b.total);
+          if (sort === "status") return low(a.status).localeCompare(low(b.status));
+          return stamp(b.placedAt) - stamp(a.placedAt);
+        });
+      }
+      function renderPager() {
+        const total = state.filtered.length;
+        const pages = Math.max(1, Math.ceil(total / state.size));
+        if (state.page > pages) state.page = pages;
+        if (state.page < 1) state.page = 1;
+        byId("pageInfo").textContent = "Page " + state.page + " of " + pages + " (" + total + " orders)";
+        byId("prevPageBtn").disabled = total === 0 || state.page <= 1;
+        byId("nextPageBtn").disabled = total === 0 || state.page >= pages;
+      }
+      function renderTable() {
+        const table = byId("ordersTable");
+        const head = "<thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>";
+        if (!state.filtered.length) { table.innerHTML = head + "<tbody><tr><td colspan=\"5\"><div class=\"empty\">No orders found.</div></td></tr></tbody>"; renderPager(); return; }
+        const rows = state.filtered.slice((state.page - 1) * state.size, state.page * state.size);
+        table.innerHTML = head + "<tbody>" + rows.map(function (o) {
+          const selectedClass = sameId(o.id, state.selected) ? " class=\"selected\"" : "";
+          const cancel = canCancel(o) ? "<button data-action=\"cancel\" data-id=\"" + esc(o.id) + "\" type=\"button\">Cancel</button>" : "";
+          const track = o.trackingNumber && /^https?:\/\//i.test(o.trackingNumber.trim()) ? "<button data-action=\"open\" data-url=\"" + esc(o.trackingNumber) + "\" type=\"button\">Open Tracking</button>" : "";
+          return "<tr" + selectedClass + "><td><strong>" + esc(o.id) + "</strong><br><span style=\"color:#64748b;\">" + esc((o.cart[0] && o.cart[0].name) || "No items") + "</span></td><td>" + esc(dateText(o.placedAt)) + "</td><td>" + money(o.total) + "</td><td><span class=\"badge " + tone(o.statusKey) + "\">" + esc(o.status) + "</span></td><td><div class=\"inline-actions\"><button data-action=\"view\" data-id=\"" + esc(o.id) + "\" type=\"button\">View</button><button data-action=\"reorder\" data-id=\"" + esc(o.id) + "\" type=\"button\">Reorder</button>" + cancel + track + "<button data-action=\"chat\" data-id=\"" + esc(o.id) + "\" type=\"button\">Chat</button><button data-action=\"complain\" data-id=\"" + esc(o.id) + "\" type=\"button\">Complain</button><button data-action=\"json\" data-id=\"" + esc(o.id) + "\" type=\"button\">JSON</button><button data-action=\"copy\" data-id=\"" + esc(o.id) + "\" type=\"button\">Copy ID</button></div></td></tr>";
+        }).join("") + "</tbody>";
+        renderPager();
+      }
+      function renderDetail() {
+        const box = byId("detailBox");
+        const o = selected();
+        if (!o) { box.className = "empty"; box.textContent = "Select an order."; return; }
+        box.className = "";
+        box.innerHTML = "<div class=\"detail-grid\"><div class=\"cell\"><span class=\"label\">Order ID</span><strong>" + esc(o.id) + "</strong></div><div class=\"cell\"><span class=\"label\">Status</span><span class=\"badge " + tone(o.statusKey) + "\">" + esc(o.status) + "</span></div><div class=\"cell\"><span class=\"label\">Placed</span>" + esc(dateText(o.placedAt)) + "</div><div class=\"cell\"><span class=\"label\">Updated</span>" + esc(dateText(o.updatedAt || o.placedAt)) + "</div><div class=\"cell\"><span class=\"label\">Subtotal</span>" + money(o.subtotal) + "</div><div class=\"cell\"><span class=\"label\">Shipping</span>" + money(o.shipping) + "</div><div class=\"cell\"><span class=\"label\">Discount</span>" + money(o.discount) + "</div><div class=\"cell\"><span class=\"label\">Total</span><strong style=\"color:#1d4ed8;\">" + money(o.total) + "</strong></div><div class=\"cell\"><span class=\"label\">Buyer</span>" + esc(o.fullName || "-") + "</div><div class=\"cell\"><span class=\"label\">Email</span>" + esc(o.email || "-") + "</div><div class=\"cell\"><span class=\"label\">Phone</span>" + esc(o.phone || "-") + "</div><div class=\"cell\"><span class=\"label\">Payment</span>" + esc((o.paymentMethod || "wallet").toUpperCase()) + "</div></div><div class=\"cell\" style=\"margin-top:.6rem;\"><span class=\"label\">Address</span>" + esc(o.address || "-") + "</div><div class=\"cell\"><span class=\"label\">Items (" + ((o.cart && o.cart.length) || 0) + ")</span>" + (o.cart || []).map(function (it) { return "<div style=\"margin:.26rem 0;padding:.3rem;border:1px solid #dbe3ec;border-radius:8px;\">" + esc(it.name || "Item") + " | Qty: " + Math.max(1, Math.floor(num(it.quantity))) + " | Unit: " + money(it.price) + " | Seller: " + esc(it.seller || "-") + "</div>"; }).join("") + "</div>" + (o.trackingNumber ? "<div class=\"cell\"><span class=\"label\">Tracking</span>" + (/^https?:\/\//i.test(o.trackingNumber.trim()) ? "<a href=\"" + esc(o.trackingNumber) + "\" target=\"_blank\" rel=\"noopener\">" + esc(o.trackingNumber) + "</a>" : esc(o.trackingNumber)) + (o.etaText ? "<br>" + esc(o.etaText) : "") + "</div>" : "") + "<div class=\"inline-actions\" style=\"margin-top:.6rem;\">" + (canCancel(o) ? "<button data-action=\"cancel\" data-id=\"" + esc(o.id) + "\" type=\"button\">Cancel</button>" : "") + "<button data-action=\"reorder\" data-id=\"" + esc(o.id) + "\" type=\"button\">Reorder</button><button data-action=\"chat\" data-id=\"" + esc(o.id) + "\" type=\"button\">Chat</button><button data-action=\"complain\" data-id=\"" + esc(o.id) + "\" type=\"button\">Complain</button><button data-action=\"json\" data-id=\"" + esc(o.id) + "\" type=\"button\">JSON</button><button data-action=\"copy\" data-id=\"" + esc(o.id) + "\" type=\"button\">Copy ID</button></div>";
+      }
+      function patchOrder(orderId, patch) {
+        function patchKey(k) { const rows = toArray(read(k, [])); let changed = false; const next = rows.map(function (r) { const id = r && (r.id || r.orderId || r.orderNumber); if (!sameId(id, orderId)) return r; changed = true; return Object.assign({}, r, patch); }); if (changed) write(k, next); }
+        patchKey(KEYS.ORDERS);
+        if (state.identity.email) patchKey("buyerOrdersByEmail:" + state.identity.email);
+        if (state.identity.phone) patchKey("buyerOrdersByPhone:" + state.identity.phone);
+      }
+      async function cancelOrder(order) {
+        if (!order || !canCancel(order)) { showNote("Only pending or processing orders can be cancelled.", "warn"); return; }
+        if (!window.confirm("Cancel order " + order.id + "?")) return;
+        if (window.MMApi && typeof window.MMApi.isEnabled === "function" && window.MMApi.isEnabled() && typeof window.MMApi.cancelOrder === "function") { try { await window.MMApi.cancelOrder(order.id); } catch (_) {} }
+        patchOrder(order.id, { status: "cancelled", updatedAt: nowIso() });
+        await refresh(true);
+        showNote("Order cancelled.", "ok");
+      }
+      function setCheckoutMeta(items) { const subtotal = items.reduce(function (sum, it) { return sum + it.price * it.quantity; }, 0); const shipping = subtotal >= 500 ? 0 : 25; write(KEYS.CHECKOUT_META, { coupon: null, subtotal: subtotal, discount: 0, shipping: shipping, total: subtotal + shipping }); }
+      function reorder(order) {
+        if (!order || !order.cart.length) { showNote("No items to reorder.", "warn"); return; }
+        const cart = order.cart.map(function (it) { return { id: it.id, productId: it.productId || it.id, name: it.name, price: num(it.price), image: it.image || "matrixx.png", seller: it.seller, sellerEmail: it.sellerEmail, category: it.category, quantity: Math.max(1, Math.floor(num(it.quantity))) }; });
+        write(KEYS.CART, cart); write(KEYS.CART_ITEMS, cart); write(KEYS.CHECKOUT_CART, cart); setCheckoutMeta(cart); window.location.href = "checkout.html";
+      }
+      function chat(order) { const seller = order && order.cart.find(function (it) { return it && (it.seller || it.sellerEmail); }); if (!seller) { showNote("No seller found for this order.", "warn"); return; } window.location.href = "chat.html?seller=" + encodeURIComponent(str(seller.seller || seller.sellerEmail)); }
+      function complain(order) { const message = window.prompt("Describe your complaint for order " + order.id + ":"); if (!message || !message.trim()) return; const tickets = toArray(read(KEYS.SUPPORT, [])); tickets.unshift({ id: "TKT-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), name: state.identity.name || "Buyer", email: state.identity.email || "", role: "buyer", orderId: order.id, subject: "Order complaint - " + order.id, priority: "high", message: str(message).trim(), status: "open", createdAt: nowIso(), date: nowIso() }); write(KEYS.SUPPORT, tickets); showNote("Complaint submitted. Redirecting to support...", "ok"); setTimeout(function () { window.location.href = "agent-page.html"; }, 700); }
+      function download(name, blob) { const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+      function exportJson(order) { const payload = { id: order.id, source: order.source || "unknown", status: order.status, placedAt: order.placedAt, updatedAt: order.updatedAt || "", buyer: { fullName: order.fullName || "", email: order.email || "", phone: order.phone || "", address: order.address || "" }, paymentMethod: order.paymentMethod || "", trackingNumber: order.trackingNumber || "", etaText: order.etaText || "", totals: { subtotal: num(order.subtotal), shipping: num(order.shipping), discount: num(order.discount), total: num(order.total) }, items: (order.cart || []).map(function (it) { return { id: it.id || "", name: it.name || "", seller: it.seller || "", sellerEmail: it.sellerEmail || "", category: it.category || "", quantity: Math.max(1, Math.floor(num(it.quantity))), unitPrice: num(it.price), lineTotal: num(it.price) * Math.max(1, Math.floor(num(it.quantity))) }; }) }; download("matrixmarket-order-" + order.id + ".json", new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" })); }
+      function copyId(order) { if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") navigator.clipboard.writeText(order.id).then(function () { showNote("Order ID copied.", "ok"); }).catch(function () { showNote("Copy failed.", "warn"); }); else showNote("Clipboard is not available.", "warn"); }
+      function exportCsv() { if (!state.filtered.length) { showNote("No rows to export.", "warn"); return; } const rows = [["id", "status", "placedAt", "fullName", "email", "phone", "items", "paymentMethod", "subtotal", "shipping", "discount", "total", "tracking", "eta"]]; state.filtered.forEach(function (o) { rows.push([o.id, o.status, o.placedAt, o.fullName, o.email, o.phone, String((o.cart || []).length), o.paymentMethod, num(o.subtotal).toFixed(2), num(o.shipping).toFixed(2), num(o.discount).toFixed(2), num(o.total).toFixed(2), o.trackingNumber || "", o.etaText || ""]); }); const csv = rows.map(function (row) { return row.map(function (c) { return "\"" + str(c).replace(/\"/g, "\"\"") + "\""; }).join(","); }).join("\n"); download("matrixmarket-my-orders.csv", new Blob([csv], { type: "text/csv;charset=utf-8;" })); showNote("CSV exported.", "ok"); }
+      function runAction(action, payload) { if (action === "open") { if (payload) window.open(payload, "_blank"); return; } const order = state.all.find(function (o) { return sameId(o.id, payload); }); if (!order) return; if (action === "view") updateSelection(order.id); else if (action === "reorder") reorder(order); else if (action === "cancel") cancelOrder(order); else if (action === "chat") chat(order); else if (action === "complain") complain(order); else if (action === "json") exportJson(order); else if (action === "copy") copyId(order); }
+      function updateSelection(id) { state.selected = str(id || ""); renderTable(); renderDetail(); }
+      async function apiOrders() { if (!(window.MMApi && typeof window.MMApi.isEnabled === "function" && window.MMApi.isEnabled())) return []; if (typeof window.MMApi.getOrders !== "function") return []; try { const res = await window.MMApi.getOrders({ buyerEmail: state.identity.email || undefined, buyerPhone: state.identity.phone || undefined, limit: 250 }); const list = res && Array.isArray(res.orders) ? res.orders : []; return list.map(function (e, i) { return normOrder(e, i, "api"); }); } catch (_) { return []; } }
+      function localOrders() { const keys = [KEYS.ORDERS]; if (state.identity.email) keys.push("buyerOrdersByEmail:" + state.identity.email); if (state.identity.phone) keys.push("buyerOrdersByPhone:" + state.identity.phone); const out = []; keys.forEach(function (k) { rowsForKey(k).forEach(function (r) { out.push(normOrder(r.raw, r.idx, r.source)); }); }); return out; }
+      function bridgeOrder() { const payload = parse(window.name || "", null); if (!payload || payload.type !== "MM_LAST_ORDER" || !payload.order) return null; return normOrder(payload.order, 0, "window-bridge"); }
+      async function refresh(silent) {
+        try {
+          byId("onlineState").textContent = navigator.onLine ? "Online" : "Offline";
+          byId("lastSync").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          byId("highlightChip").textContent = state.identity.orderId || "None";
+          let rows = merge(localOrders().concat(await apiOrders()));
+          const b = bridgeOrder();
+          if (b && !rows.some(function (o) { return sameId(o.id, b.id); })) rows = merge(rows.concat([b]));
+          if (state.identity.orderId && !rows.some(function (o) { return sameId(o.id, state.identity.orderId); })) { const snap = findSnapshot(state.identity.orderId); if (snap) rows = merge(rows.concat([snap])); }
+          state.all = rows.filter(belongs);
+          applyFilters();
+          renderStats();
+          renderPager();
+          renderTable();
+          if (state.identity.orderId && state.all.some(function (o) { return sameId(o.id, state.identity.orderId); })) state.selected = state.identity.orderId;
+          else if (!state.selected || !state.all.some(function (o) { return sameId(o.id, state.selected); })) state.selected = state.filtered[0] ? state.filtered[0].id : "";
+          renderDetail();
+          if (!silent) showNote("Orders refreshed.", "ok");
+        } catch (e) {
+          console.error(e);
+          showNote("Refresh error: " + (e && e.message ? e.message : "Unknown"), "err");
+        }
+      }
+      function bind() {
+        byId("syncBtn").addEventListener("click", function () { refresh(false); });
+        byId("exportBtn").addEventListener("click", exportCsv);
+        byId("resetBtn").addEventListener("click", function () { byId("searchInput").value = ""; byId("statusFilter").value = ""; byId("paymentFilter").value = ""; byId("sortFilter").value = "newest"; byId("trackingFilter").value = ""; byId("sizeFilter").value = "10"; state.page = 1; state.size = 10; applyFilters(); renderPager(); renderTable(); renderDetail(); });
+        const runFilter = debounce(function () { state.page = 1; applyFilters(); renderPager(); renderTable(); renderDetail(); }, 220);
+        byId("searchInput").addEventListener("input", runFilter);
+        ["statusFilter", "paymentFilter", "sortFilter", "trackingFilter"].forEach(function (id) { byId(id).addEventListener("change", runFilter); });
+        byId("sizeFilter").addEventListener("change", function () { const s = Math.floor(num(this.value)); state.size = [5, 10, 20, 40].includes(s) ? s : 10; state.page = 1; applyFilters(); renderPager(); renderTable(); renderDetail(); });
+        byId("ordersTable").addEventListener("click", function (event) { const btn = event.target.closest("button[data-action]"); if (!btn) return; runAction(str(btn.getAttribute("data-action")), btn.hasAttribute("data-id") ? str(btn.getAttribute("data-id")) : str(btn.getAttribute("data-url") || "")); });
+        byId("detailBox").addEventListener("click", function (event) { const btn = event.target.closest("button[data-action]"); if (!btn) return; runAction(str(btn.getAttribute("data-action")), btn.hasAttribute("data-id") ? str(btn.getAttribute("data-id")) : str(btn.getAttribute("data-url") || "")); });
+        byId("prevPageBtn").addEventListener("click", function () { if (state.page <= 1) return; state.page -= 1; renderPager(); renderTable(); renderDetail(); });
+        byId("nextPageBtn").addEventListener("click", function () { const pages = Math.max(1, Math.ceil(state.filtered.length / state.size)); if (state.page >= pages) return; state.page += 1; renderPager(); renderTable(); renderDetail(); });
+        window.addEventListener("online", function () { byId("onlineState").textContent = "Online"; });
+        window.addEventListener("offline", function () { byId("onlineState").textContent = "Offline"; });
+        window.addEventListener("storage", function () { refresh(true); });
+      }
+      async function init() {
+        state.identity = resolveIdentity();
+        state.size = Math.floor(num(byId("sizeFilter").value || 10));
+        byId("buyerChip").textContent = "Buyer: " + (state.identity.name || state.identity.email || state.identity.phone || "Guest");
+        bind();
+        await refresh(true);
+        if (state.identity.orderId && state.all.some(function (o) { return sameId(o.id, state.identity.orderId); })) {
+          updateSelection(state.identity.orderId);
+          showNote("Highlighted order " + state.identity.orderId + ".", "ok");
+        }
+      }
+      function start() {
+        const run = function () { try { if (typeof requestIdleCallback === "function") requestIdleCallback(function () { init(); }, { timeout: 700 }); else setTimeout(init, 200); } catch (_) { setTimeout(init, 200); } };
+        const ready = window.MMStorage && window.MMStorage.ready;
+        if (ready && typeof ready.then === "function") { ready.finally(run); return; }
+        run();
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+      else start();
+    })();
+  </script>
+  <script defer src="upgrade.js"></script>
+  <script defer src="sw-register.js?v=20260228a"></script>
+  <script defer src="site-performance.js?v=20260228a"></script>
+</body>
+</html>
